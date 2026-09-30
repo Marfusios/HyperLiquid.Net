@@ -46,7 +46,7 @@ namespace HyperLiquid.Net.Clients.BaseApi
 
         /// <inheritdoc />
         protected override AuthenticationProvider CreateAuthenticationProvider(ApiCredentials credentials)
-            => new HyperLiquidAuthenticationProvider(credentials);
+            => new HyperLiquidAuthenticationProvider(credentials, ClientOptions.SignRequestDelegate);
 
         internal Task<WebCallResult> SendAsync(RequestDefinition definition, ParameterCollection? parameters, CancellationToken cancellationToken, int? weight = null)
             => SendToAddressAsync(BaseAddress, definition, parameters, cancellationToken, weight);

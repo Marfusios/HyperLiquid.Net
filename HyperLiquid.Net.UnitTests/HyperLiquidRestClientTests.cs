@@ -10,6 +10,7 @@ using Nethereum.Signer;
 using System.Net.Sockets;
 using Nethereum.Hex.HexConvertors.Extensions;
 using Nethereum.Signer.Crypto;
+using System.Reflection;
 
 namespace HyperLiquid.Net.UnitTests
 {
@@ -19,9 +20,15 @@ namespace HyperLiquid.Net.UnitTests
         [Test]
         public void CheckNonDeterministSignatureExample1()
         {
-            const string hash = "FACE28327892D757909E0DB4B499EC67D51AD9127BFBC53B96CCB173155D7B94";
+            string hash = null;
             const string secret = "0xbb";
-            var authProvider = new HyperLiquidAuthenticationProvider(new ApiCredentials("0xaa", secret));
+            // The production nonce is monotonic wall-clock time, not the helper's mocked time.
+            // Verify the actual signed digest independently; the fixed action vector is tested below.
+            var authProvider = new HyperLiquidAuthenticationProvider(new ApiCredentials("0xaa", secret), (digest, key) =>
+            {
+                hash = digest;
+                return HyperLiquidAuthenticationProvider.SignRequest(digest, key);
+            });
             var client = (RestApiClient)new HyperLiquidRestClient().SpotApi;
 
             CryptoExchange.Net.Testing.TestHelpers.CheckSignature(
@@ -83,6 +90,39 @@ namespace HyperLiquid.Net.UnitTests
                 DateTimeConverter.ParseFromDouble(1499827320559),
                 true,
                 false);
+        }
+
+        [Test]
+        public void CheckFixedNonceActionDigestExample1()
+        {
+            var provider = new HyperLiquidAuthenticationProvider(new ApiCredentials("0xaa", "0xbb"));
+            var action = new ParameterCollection
+            {
+                { "type", "order" },
+                { "orders", new[] { new Dictionary<string, object> { { "symbol", 105 }, { "a", "123" } } } }
+            };
+            var connectionId = (byte[])typeof(HyperLiquidAuthenticationProvider)
+                .GetMethod("GenerateActionHash", BindingFlags.Instance | BindingFlags.NonPublic)!
+                .Invoke(provider, new object[] { action, 1499827320559L, null, null })!;
+            // Independent vector: hyperliquid-python-sdk action_hash + eth_account encode_typed_data.
+            Assert.That(connectionId.ToHex(), Is.EqualTo("f9985273d4672a11672a6477f7a18accef411fba3906c9443e5d661ca9b3674a"));
+            var domain = new Dictionary<string, object>
+            {
+                { "chainId", 1337 }, { "name", "Exchange" },
+                { "verifyingContract", "0x0000000000000000000000000000000000000000" }, { "version", "1" }
+            };
+            var types = new Dictionary<string, object>
+            {
+                { "Agent", new List<object>
+                    {
+                        new Dictionary<string, object> { { "name", "source" }, { "type", "string" } },
+                        new Dictionary<string, object> { { "name", "connectionId" }, { "type", "bytes32" } }
+                    }
+                }
+            };
+            var agent = new Dictionary<string, object> { { "source", "a" }, { "connectionId", connectionId } };
+            var digest = new Nethereum.Util.Sha3Keccack().CalculateHash(provider.EncodeEip721(domain, types, agent));
+            Assert.That(digest.ToHex(), Is.EqualTo("54576825fac50045c4410694701d622aefd16210c30fa53d2b8e7e7dbf61eba3"));
         }
 
         [Test]

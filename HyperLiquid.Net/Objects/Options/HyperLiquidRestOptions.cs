@@ -1,5 +1,6 @@
 using CryptoExchange.Net.Objects.Options;
 using System;
+using System.Collections.Generic;
 
 namespace HyperLiquid.Net.Objects.Options
 {
@@ -41,6 +42,12 @@ namespace HyperLiquid.Net.Objects.Options
         public TimeSpan? ExpiresAfter { get; set; }
 
         /// <summary>
+        /// Optional client-scoped digest signer. Takes a hex digest and the current private key and
+        /// returns the r, s and v signature fields. Overrides the global signer for this client only.
+        /// </summary>
+        public Func<string, string, Dictionary<string, object>>? SignRequestDelegate { get; set; }
+
+        /// <summary>
         /// Spot API options
         /// </summary>
         public RestApiOptions SpotOptions { get; private set; } = new RestApiOptions();
@@ -55,6 +62,7 @@ namespace HyperLiquid.Net.Objects.Options
             targetOptions.BuilderFeePercentage = BuilderFeePercentage;
             targetOptions.BuilderAddress = BuilderAddress;
             targetOptions.ExpiresAfter = ExpiresAfter;
+            targetOptions.SignRequestDelegate = SignRequestDelegate;
             targetOptions.SpotOptions = SpotOptions.Set(targetOptions.SpotOptions);
             targetOptions.FuturesOptions = FuturesOptions.Set(targetOptions.FuturesOptions);
             return targetOptions;

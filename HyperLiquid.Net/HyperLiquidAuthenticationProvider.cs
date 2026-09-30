@@ -62,9 +62,12 @@ namespace HyperLiquid.Net
         };
 
         private static long _lastNonce;
+        private readonly Func<string, string, Dictionary<string, object>>? _signRequest;
 
-        public HyperLiquidAuthenticationProvider(ApiCredentials credentials) : base(credentials)
+        public HyperLiquidAuthenticationProvider(ApiCredentials credentials,
+            Func<string, string, Dictionary<string, object>>? signRequest = null) : base(credentials)
         {
+            _signRequest = signRequest;
         }
 
         private static long GetUniqueMillisecondNonce(RestApiClient apiClient)
@@ -147,8 +150,9 @@ namespace HyperLiquid.Net
                 timing.AuthenticationPreparationTicks += started - preparationStarted;
             try
             {
-                return HyperLiquidExchange.SignRequestDelegate != null
-                    ? HyperLiquidExchange.SignRequestDelegate(request, _credentials.Secret)
+                var signer = _signRequest ?? HyperLiquidExchange.SignRequestDelegate;
+                return signer != null
+                    ? signer(request, _credentials.Secret)
                     : SignRequest(request, _credentials.Secret);
             }
             finally
