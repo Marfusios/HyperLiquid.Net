@@ -576,7 +576,8 @@ namespace HyperLiquid.Net.Clients.BaseApi
             IEnumerable<HyperLiquidCancelByClientOrderIdRequest> requests, 
             string? vaultAddress = null,
             DateTime? expiresAfter = null,
-            CancellationToken ct = default)
+            CancellationToken ct = default,
+            bool fast = false)
         {
             var orderRequests = new List<ParameterCollection>();
             foreach (var order in requests)
@@ -593,16 +594,18 @@ namespace HyperLiquid.Net.Clients.BaseApi
                 );
             }
 
+            var action = new ParameterCollection
+            {
+                { "type", "cancelByCloid" },
+                { "cancels", orderRequests }
+            };
+            // The flag comes last: the server packs the action in its own field order, and this order is both the JSON body and the signed msgpack
+            if (fast)
+                action.Add("f", true);
+
             var parameters = new ParameterCollection()
             {
-                {
-                    "action", new ParameterCollection
-                    {
-                        { "type", "cancelByCloid" },
-                        { "cancels", orderRequests
-                        }
-                    }
-                }
+                { "action", action }
             };
             
             if (vaultAddress != null)

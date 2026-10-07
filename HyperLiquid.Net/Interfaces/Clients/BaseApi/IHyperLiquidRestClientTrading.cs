@@ -113,7 +113,8 @@ namespace HyperLiquid.Net.Interfaces.Clients.BaseApi
         /// <param name="vaultAddress">Vault address</param>
         /// <param name="expireAfter">Timestamp after which the request expires and is rejected by the server</param>
         /// <param name="ct">Cancellation token</param>
-        Task<WebCallResult<CallResult[]>> CancelOrdersByClientOrderIdAsync(IEnumerable<HyperLiquidCancelByClientOrderIdRequest> requests, string? vaultAddress = null, DateTime? expireAfter = null, CancellationToken ct = default);
+        /// <param name="fast">Hyperliquid's fast-cancel flag ("f": true): cancels with it are prioritized in the mempool</param>
+        Task<WebCallResult<CallResult[]>> CancelOrdersByClientOrderIdAsync(IEnumerable<HyperLiquidCancelByClientOrderIdRequest> requests, string? vaultAddress = null, DateTime? expireAfter = null, CancellationToken ct = default, bool fast = false);
 
         /// <summary>
         /// Place a new order
