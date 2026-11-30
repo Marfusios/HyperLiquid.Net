@@ -48,6 +48,13 @@ namespace HyperLiquid.Net.Objects.Options
         public Func<string, string, Dictionary<string, object>>? SignRequestDelegate { get; set; }
 
         /// <summary>
+        /// Optional client-scoped millisecond nonce generator for exchange actions. When set, overrides the default
+        /// monotonic wall-clock nonce for this client so multiple processes sharing one signer key can use disjoint
+        /// nonce lanes without colliding.
+        /// </summary>
+        public Func<long>? NonceGenerator { get; set; }
+
+        /// <summary>
         /// Spot API options
         /// </summary>
         public RestApiOptions SpotOptions { get; private set; } = new RestApiOptions();
@@ -63,6 +70,7 @@ namespace HyperLiquid.Net.Objects.Options
             targetOptions.BuilderAddress = BuilderAddress;
             targetOptions.ExpiresAfter = ExpiresAfter;
             targetOptions.SignRequestDelegate = SignRequestDelegate;
+            targetOptions.NonceGenerator = NonceGenerator;
             targetOptions.SpotOptions = SpotOptions.Set(targetOptions.SpotOptions);
             targetOptions.FuturesOptions = FuturesOptions.Set(targetOptions.FuturesOptions);
             return targetOptions;

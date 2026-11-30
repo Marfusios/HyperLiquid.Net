@@ -126,6 +126,48 @@ namespace HyperLiquid.Net.UnitTests
         }
 
         [Test]
+        public void CheckCustomNonceGeneratorOverridesDefaultNonce()
+        {
+            const long expectedNonce = 1796048492321L;
+            string capturedHash = null;
+            const string secret = "0xbb";
+            var provider = new HyperLiquidAuthenticationProvider(
+                new ApiCredentials("0xaa", secret),
+                (digest, key) =>
+                {
+                    capturedHash = digest;
+                    return HyperLiquidAuthenticationProvider.SignRequest(digest, key);
+                },
+                () => expectedNonce);
+            var client = (RestApiClient)new HyperLiquidRestClient().SpotApi;
+
+            CryptoExchange.Net.Testing.TestHelpers.CheckSignature(
+                client,
+                provider,
+                HttpMethod.Post,
+                "/exchange",
+                (uriParams, bodyParams, headers) =>
+                {
+                    if (!bodyParams.TryGetValue("nonce", out var raw) || (long)raw != expectedNonce)
+                        return $"Bad nonce: {raw}";
+                    return string.IsNullOrEmpty(capturedHash) ? "Missing digest" : "Good";
+                },
+                "Good",
+                new Dictionary<string, object>
+                {
+                    { "action", new ParameterCollection
+                        {
+                            { "type", "order" },
+                            { "orders", new[] { new Dictionary<string, object> { { "symbol", 105 }, { "a", "123" } } } }
+                        }
+                    },
+                },
+                DateTimeConverter.ParseFromDouble(1499827320559),
+                true,
+                false);
+        }
+
+        [Test]
         public void CheckInterfaces()
         {
             CryptoExchange.Net.Testing.TestHelpers.CheckForMissingRestInterfaces<HyperLiquidRestClient>(["IHyperLiquidRestClientAccount", "IHyperLiquidRestClientExchangeData", "IHyperLiquidRestClientTrading"]);

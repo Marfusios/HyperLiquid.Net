@@ -63,11 +63,14 @@ namespace HyperLiquid.Net
 
         private static long _lastNonce;
         private readonly Func<string, string, Dictionary<string, object>>? _signRequest;
+        private readonly Func<long>? _nonceGenerator;
 
         public HyperLiquidAuthenticationProvider(ApiCredentials credentials,
-            Func<string, string, Dictionary<string, object>>? signRequest = null) : base(credentials)
+            Func<string, string, Dictionary<string, object>>? signRequest = null,
+            Func<long>? nonceGenerator = null) : base(credentials)
         {
             _signRequest = signRequest;
+            _nonceGenerator = nonceGenerator;
         }
 
         private static long GetUniqueMillisecondNonce(RestApiClient apiClient)
@@ -92,7 +95,11 @@ namespace HyperLiquid.Net
             var timing = HyperLiquidRequestTiming.Current;
             var preparationStarted = timing == null ? 0 : Stopwatch.GetTimestamp();
             var action = (Dictionary<string, object>)request.BodyParameters!["action"];
-            var nonce = action.TryGetValue("time", out var time) ? (long)time : action.TryGetValue("nonce", out var n) ? (long)n : GetUniqueMillisecondNonce(apiClient);
+            var nonce = action.TryGetValue("time", out var time)
+                ? (long)time
+                : action.TryGetValue("nonce", out var n)
+                    ? (long)n
+                    : _nonceGenerator != null ? _nonceGenerator() : GetUniqueMillisecondNonce(apiClient);
             request.BodyParameters!.Add("nonce", nonce);
             if (action.TryGetValue("signatureChainId", out var chainId))
             {
